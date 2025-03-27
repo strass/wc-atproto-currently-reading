@@ -35,8 +35,36 @@ export class BookhiveTimeline extends LitElement {
   static styles = css`
     :host {
       display: block;
-      padding: 25px;
+      padding: 1rem;
       color: var(--bookhive-timeline-text-color, #000);
+      height: 12rem;
+
+      // ul,
+      // li,
+      // img {
+      //   max-height: 100%;
+      // }
+
+      ul {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 1rem;
+        list-style: none;
+        max-width: 100%;
+        overflow-x: scroll;
+        // overflow-y: clip;
+
+        li {
+          display: flex;
+          flex-direction: column;
+
+          img {
+            display: block;
+            width: 100%;
+            height: 100%;
+          }
+        }
+      }
     }
   `;
 
@@ -73,9 +101,10 @@ export class BookhiveTimeline extends LitElement {
     // Check if cursor for recursive
     this.cursor =
       res.data.records.length < this.limit ? undefined : res.data.cursor;
-    while (this.cursor) {
-      acc.push(...(await this.fetchRecords()));
-    }
+
+    // while (this.cursor) {
+    //   acc.push(...(await this.fetchRecords()));
+    // }
     return acc;
   };
 
@@ -84,7 +113,7 @@ export class BookhiveTimeline extends LitElement {
       params: {
         repo: did,
         collection: collection,
-        limit: this.limit,
+        limit: 5,
         cursor: cursor,
       },
     });
@@ -92,20 +121,32 @@ export class BookhiveTimeline extends LitElement {
   _loadTask = new Task(this, {
     task: async ([productId], { signal }) => {
       const res = await this.fetchRecords();
-      console.log(res);
-
-      return res.map(record => record.value as { title: string });
+      return res.map(
+        record =>
+          record.value as {
+            title: string;
+            stars: number;
+            cover: { ref: { $link: string } };
+          },
+      );
     },
-
     args: () => [this.did],
   });
   render() {
     return this._loadTask.render({
-      pending: () => html`<p>Loading product...</p>`,
+      pending: () => html`<p>Loading books...</p>`,
 
       complete: books => html`
         <ul>
-          ${books.map(book => html`<li>${book.title}</li>`)}
+          ${books.map(
+            book =>
+              html`<li>
+                <img
+                  src=${`${this.pds}/xrpc/com.atproto.sync.getBlob?did=${this.did}&cid=${book.cover.ref.$link}`}
+                />
+                <span>${book.title} ${book.stars}/10</span>
+              </li>`,
+          )}
         </ul>
       `,
 
