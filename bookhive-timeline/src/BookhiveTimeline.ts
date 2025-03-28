@@ -1,4 +1,3 @@
-import invariant from 'tiny-invariant';
 import { html, css, LitElement } from 'lit';
 import { property } from 'lit/decorators.js';
 import { Task } from '@lit/task';
@@ -9,7 +8,6 @@ import {
   PlcDidDocumentResolver,
   XrpcHandleResolver,
 } from '@atcute/identity-resolver';
-
 import {
   Did,
   type DidDocument,
@@ -30,6 +28,19 @@ const handleResolver = new XrpcHandleResolver({
   serviceUrl: 'https://public.api.bsky.app',
 });
 
+/** Incomplete */
+type HiveBook = {
+  title: string;
+  stars: number;
+  status:
+    | 'buzz.bookhive.defs#finished'
+    | 'buzz.bookhive.defs#reading'
+    | 'buzz.bookhive.defs#wantToRead'
+    | 'buzz.bookhive.defs#abandoned'
+    | 'buzz.bookhive.defs#owned';
+  cover: { ref: { $link: string } };
+};
+
 export class BookhiveTimeline extends LitElement {
   static collection = 'buzz.bookhive.book';
   static styles = css`
@@ -38,12 +49,6 @@ export class BookhiveTimeline extends LitElement {
       padding: 1rem;
       color: var(--bookhive-timeline-text-color, #000);
       height: 12rem;
-
-      // ul,
-      // li,
-      // img {
-      //   max-height: 100%;
-      // }
 
       ul {
         display: grid;
@@ -69,10 +74,12 @@ export class BookhiveTimeline extends LitElement {
   `;
 
   @property({ type: String }) did = 'did:plc:fz3jhfpk2lhdh2mtiknp3e2d';
-
-  @property({ type: String }) header = 'Hey there';
-
   @property({ type: Number }) limit = 5;
+  @property({ type: Boolean }) displayFinished = true;
+  @property({ type: Boolean }) displayReading = true;
+  @property({ type: Boolean }) displayWantToRead = false;
+  @property({ type: Boolean }) displayAbandoned = false;
+  @property({ type: Boolean }) displayOwned = false;
 
   rpc: XRPC | null = null;
   pds: string | null = null;
@@ -86,52 +93,55 @@ export class BookhiveTimeline extends LitElement {
       this.pds = (await resolvePDS(this.did as any)) ?? null;
     }
     if (!this.rpc) {
-      // invariant(this.pds, "could not resolve pds")
       this.rpc = new XRPC({
         handler: new CredentialManager({ service: this.pds! }),
       });
     }
-    const res = await this.listRecords(
-      this.did,
-      BookhiveTimeline.collection,
-      this.cursor,
-    );
-    const acc = res.data.records;
+    const res = await this.rpc!.get('com.atproto.repo.listRecords', {
+      params: {
+        repo: this.did,
+        collection: BookhiveTimeline.collection,
+        limit: this.limit,
+        cursor: this.cursor,
+      },
+    });
+    const acc = res.data.records.filter(({ value: _book }) => {
+      const book = _book as HiveBook;
+
+      switch (book.status) {
+        case 'buzz.bookhive.defs#finished':
+          return this.displayFinished;
+        case 'buzz.bookhive.defs#reading':
+          return this.displayReading;
+        case 'buzz.bookhive.defs#wantToRead':
+          return this.displayWantToRead;
+        case 'buzz.bookhive.defs#abandoned':
+          return this.displayAbandoned;
+        case 'buzz.bookhive.defs#owned':
+          return this.displayOwned;
+      }
+      return false;
+    });
 
     // Check if cursor for recursive
     this.cursor =
       res.data.records.length < this.limit ? undefined : res.data.cursor;
 
+    // This will continue to get records, to be used when filtering
     // while (this.cursor) {
     //   acc.push(...(await this.fetchRecords()));
     // }
     return acc;
   };
 
-  listRecords = (did: string, collection: string, cursor: string | undefined) =>
-    this.rpc!.get('com.atproto.repo.listRecords', {
-      params: {
-        repo: did,
-        collection: collection,
-        limit: 5,
-        cursor: cursor,
-      },
-    });
-
   _loadTask = new Task(this, {
     task: async ([productId], { signal }) => {
       const res = await this.fetchRecords();
-      return res.map(
-        record =>
-          record.value as {
-            title: string;
-            stars: number;
-            cover: { ref: { $link: string } };
-          },
-      );
+      return res.map(record => record.value as HiveBook);
     },
     args: () => [this.did],
   });
+
   render() {
     return this._loadTask.render({
       pending: () => html`<p>Loading books...</p>`,
