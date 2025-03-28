@@ -9,9 +9,7 @@ import {
   XrpcHandleResolver,
 } from '@atcute/identity-resolver';
 import {
-  Did,
-  type DidDocument,
-  getLabelerEndpoint,
+  AtprotoDid,
   getPdsEndpoint,
   isAtprotoDid,
   isHandle,
@@ -173,7 +171,10 @@ const resolveHandle = async (handle: string) => {
   return await handleResolver.resolve(handle);
 };
 
-async function resolvePDS(did: Did<'web' | 'plc'>) {
+async function resolvePDS(did: AtprotoDid) {
+  if (!isAtprotoDid(did)) {
+    throw new Error('Not an AtProto DID')
+  }
   const doc = await didDocumentResolver.resolve(did);
   const pds = getPdsEndpoint(doc);
   return pds;
