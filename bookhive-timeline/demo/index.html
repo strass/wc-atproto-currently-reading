@@ -19,9 +19,15 @@
     const header = 'Hello owc World!';
     render(
       html`
-        <bookhive-timeline did="did:plc:fz3jhfpk2lhdh2mtiknp3e2d" .header=${header}>
+        <bookhive-timeline did="did:plc:fz3jhfpk2lhdh2mtiknp3e2d" >
           some light-dom
         </bookhive-timeline>
+
+        <div style="max-width: 400px;">
+            <bookhive-timeline did="did:plc:fz3jhfpk2lhdh2mtiknp3e2d" >
+          some light-dom
+        </bookhive-timeline>
+        </div>
       `,
       document.querySelector('#demo')
     );

@@ -43,28 +43,26 @@ export class BookhiveTimeline extends LitElement {
   static collection = 'buzz.bookhive.book';
   static styles = css`
     :host {
-      display: block;
       padding: 1rem;
       color: var(--bookhive-timeline-text-color, #000);
-      height: 12rem;
 
       ul {
+        margin: 0;
+        padding: 0;
         display: grid;
-        grid-template-columns: repeat(10, 1fr);
+        grid-auto-flow: column;
+        grid-auto-row: 1fr;
+        // grid-template-rows: 1fr auto;
         gap: 1rem;
-        list-style: none;
-        max-width: 100%;
-        overflow-x: scroll;
-        // overflow-y: clip;
+        overflow-x: auto;
 
         li {
-          display: flex;
-          flex-direction: column;
+          display: grid;
+          // grid-template-columns: subgrid;
+          // grid-auto-flow: row;
 
           img {
-            display: block;
-            width: 100%;
-            height: 100%;
+            max-width: 100%;
           }
         }
       }
@@ -133,7 +131,7 @@ export class BookhiveTimeline extends LitElement {
   };
 
   _loadTask = new Task(this, {
-    task: async ([productId], { signal }) => {
+    task: async ([], { signal }) => {
       const res = await this.fetchRecords();
       return res.map(record => record.value as HiveBook);
     },
@@ -145,14 +143,14 @@ export class BookhiveTimeline extends LitElement {
       pending: () => html`<p>Loading books...</p>`,
 
       complete: books => html`
-        <ul>
+        <ul data-limit=${this.limit} data-items=${books.length}>
           ${books.map(
             book =>
               html`<li>
                 <img
                   src=${`${this.pds}/xrpc/com.atproto.sync.getBlob?did=${this.did}&cid=${book.cover.ref.$link}`}
                 />
-                <span>${book.title} ${book.stars}/10</span>
+                <div>${book.title} ${book.stars}/10</div>
               </li>`,
           )}
         </ul>
@@ -173,7 +171,7 @@ const resolveHandle = async (handle: string) => {
 
 async function resolvePDS(did: AtprotoDid) {
   if (!isAtprotoDid(did)) {
-    throw new Error('Not an AtProto DID')
+    throw new Error('Not an AtProto DID');
   }
   const doc = await didDocumentResolver.resolve(did);
   const pds = getPdsEndpoint(doc);
