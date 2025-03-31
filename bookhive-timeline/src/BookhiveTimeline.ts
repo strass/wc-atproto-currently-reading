@@ -41,6 +41,7 @@ type HiveBook = {
 
 export class BookhiveTimeline extends LitElement {
   static collection = 'buzz.bookhive.book';
+
   static styles = css`
     :host {
       padding: 1rem;
@@ -70,15 +71,23 @@ export class BookhiveTimeline extends LitElement {
   `;
 
   @property({ type: String }) did = 'did:plc:fz3jhfpk2lhdh2mtiknp3e2d';
+
   @property({ type: Number }) limit = 5;
+
   @property({ type: Boolean }) displayFinished = true;
+
   @property({ type: Boolean }) displayReading = true;
+
   @property({ type: Boolean }) displayWantToRead = false;
+
   @property({ type: Boolean }) displayAbandoned = false;
+
   @property({ type: Boolean }) displayOwned = false;
 
   rpc: XRPC | null = null;
+
   pds: string | null = null;
+
   cursor: string | undefined = undefined;
 
   fetchRecords = async () => {
